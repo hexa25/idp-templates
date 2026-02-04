@@ -1,0 +1,68 @@
+
+apiVersion: scaffolder.backstage.io/v1beta3
+# https://backstage.io/docs/features/software-catalog/descriptor-format#kind-template
+kind: Template
+metadata:
+  namespace: default
+  name: eks-cluster-provisioning
+  title: Provision EKS Cluster
+  description: Create a new EKS cluster using Terraform
+  tags:
+    - aws
+    - kubernetes
+    - eks
+relations:
+  - type: ownedBy
+    targetRef: group:default/platform-team
+spec:
+  owner: platform-team
+  type: infrastructure
+  # These parameters are used to generate the input form in the frontend, and are
+  # used to gather input data for the execution of the template.
+  parameters:
+    - title: Cluster Configuration
+      required:
+        - name
+      properties:
+        name:
+          title: Name
+          type: string
+          description: Unique name of the component
+        owner:
+          title: Owner
+          type: string
+          description: Owner of the component
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind: Group
+    - title: Choose a location
+      required:
+        - repoUrl
+      properties:
+        repoUrl:
+          title: Repository Location
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts:
+              - github.com
+  steps:
+    - id: fetch-base
+      name: Fetch Base
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{parameters.name}}
+          owner: ${{parameters.owner}}
+          destination: ${{ parameters.repoUrl | parseRepoUrl }}
+  output:
+    links:
+      - title: Repository
+        url: ${{ steps.publish.output.remoteUrl }}
+      - title: Open in catalog
+        icon: catalog
+        entityRef: ${{ steps.register.output.entityRef }}
+      - title: View in AWS Console
+        url: https://${{ parameters.awsRegion }}.console.aws.amazon.com/eks/clusters?region=${{ parameters.awsRegion }}
